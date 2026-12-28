@@ -271,7 +271,23 @@ def adzuna(cfg):
                                    plain(j.get("description")), to_date(j.get("created")), "UNCONFIRMED")
     return list(out.values())
 
-FEEDS = {"greenhouse": greenhouse, "lever": lever, "smartrecruiters": smartrecruiters, "workday": workday, "amazon": amazon}
+def ashby(c):
+    out = []
+    for j in http_json(f"https://api.ashbyhq.com/posting-api/job-board/{c['id']}").get("jobs", []):
+        if j.get("isListed") is False or re.search("intern|contract", j.get("employmentType") or "", re.I):
+            continue
+        locs = ", ".join(x for x in [j.get("location") or ""]
+                         + [(s or {}).get("location") or "" for s in (j.get("secondaryLocations") or [])] if x)
+        if j.get("isRemote") and "remote" not in locs.lower():
+            locs += " (Remote)"
+        if not title_ok(j.get("title") or "") or not place(locs):
+            continue
+        body = plain(j.get("descriptionPlain") or j.get("descriptionHtml") or "")
+        url = j.get("jobUrl") or f"https://jobs.ashbyhq.com/{c['id']}/{j.get('id', '')}"
+        out.append(job(c["name"], j["title"], locs, j.get("id"), url, body, to_date(j.get("publishedAt"))))
+    return out
+
+FEEDS = {"greenhouse": greenhouse, "lever": lever, "smartrecruiters": smartrecruiters, "workday": workday, "amazon": amazon, "ashby": ashby}
 
 def run_feed(c):
     try:
@@ -284,7 +300,7 @@ def collect(cfg):
     companies = load_json(HERE / "companies.json")
     fast = [c for c in companies if c["type"] != "workday"]
     slow = [c for c in companies if c["type"] == "workday"]
-    with ThreadPoolExecutor(12) as ex:
+    with ThreadPoolExecutor(20) as ex:
         results = list(ex.map(run_feed, fast))
     for c in slow:                              # run Workday sequentially to avoid 429 rate limits
         results.append(run_feed(c))
