@@ -728,6 +728,51 @@ def fields(j):
         rows.append(("Source", "Adzuna job board. Confirm on the company site."))
     return rows
 
+MAIL_STYLE = """<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+  body { margin:0; padding:0; background:#f1f5f9; -webkit-font-smoothing:antialiased; }
+  @media (max-width:520px) {
+    .djr-pad { padding:12px !important; }
+    .djr-hero { padding:20px 18px !important; }
+    .djr-stat-cell { padding:8px 2px !important; }
+    .djr-stat-num { font-size:18px !important; }
+    .djr-stat-lbl { font-size:10px !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    body, .djr-bg { background:#0b1120 !important; }
+    .djr-card { background:#111827 !important; border-color:#1f2937 !important; }
+    .djr-card-head { background:#162032 !important; border-bottom-color:#1f2937 !important; }
+    .djr-stat { background:#111827 !important; border-color:#1f2937 !important; }
+    .djr-title { color:#f8fafc !important; }
+    .djr-text { color:#e2e8f0 !important; }
+    .djr-muted { color:#94a3b8 !important; }
+    .djr-note { background:#172554 !important; border-color:#1e3a8a !important; color:#bfdbfe !important; }
+    .djr-urgent { background:#2a121b !important; border-color:#881337 !important; }
+    .djr-check { background:#29200a !important; border-color:#78350f !important; color:#fde68a !important; }
+    .djr-chip-have { background:#064e3b !important; border-color:#065f46 !important; color:#a7f3d0 !important; }
+    .djr-chip-gap { background:#1e293b !important; border-color:#334155 !important; color:#cbd5e1 !important; }
+    .djr-badge-count { background:#1e293b !important; color:#e2e8f0 !important; }
+    .djr-btn { background:#3b82f6 !important; color:#ffffff !important; }
+    .djr-divider { border-top-color:#1f2937 !important; }
+  }
+</style>"""
+
+def mail_page(title, body):
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>{html.escape(title)}</title>{MAIL_STYLE}</head>'
+            f'<body style="margin:0;padding:0;background:#f1f5f9">{body}</body></html>')
+
+def skill_chips(skills, cls, bg, border, fg):
+    e = html.escape
+    return " ".join(
+        f'<span class="{cls}" style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;'
+        f'background:{bg};border:1px solid {border};border-radius:999px;font-size:12px;'
+        f'line-height:1.4;font-weight:500;color:{fg}">{e(LABELS.get(s, s.title()))}</span>'
+        for s in skills
+    )
+
 def build(urgent, best, check, portal, again, waiting, failed, gmail_note):
     """Returns subject, HTML body and plain-text body."""
     e, today = html.escape, date.today()
@@ -741,75 +786,187 @@ def build(urgent, best, check, portal, again, waiting, failed, gmail_note):
         notes.append(f"{waiting} more matching job{'' if waiting == 1 else 's'} found. The strongest come tomorrow.")
     if gmail_note:
         notes.append(gmail_note)
-    sections = [("Best matches", "Open to freshers, with a strong skill match.", best),
-                ("Worth checking", "Could fit, but read the point marked \u201cCheck first\u201d.", check),
-                ("From LinkedIn and Naukri", "Taken from your job alert emails. No match score, because alerts do not include the full ad.", portal),
-                ("Still open", "Sent earlier and still accepting applications.", again)]
+    sections = [
+        ("Best matches", "Open to freshers, with a strong skill match.", best, "#059669"),
+        ("Worth checking", "Could fit, but read the point marked \u201cCheck first\u201d.", check, "#d97706"),
+        ("From LinkedIn and Naukri", "Taken from your job alert emails. No match score, because alerts do not include the full ad.", portal, "#0284c7"),
+        ("Still open", "Sent earlier and still accepting applications.", again, "#7c3aed"),
+    ]
+    where_tag = ", ".join(P["cities"]) + (" + Remote" if P.get("include_remote_india") else "")
+    font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,Helvetica,sans-serif"
 
-    grey, line, blue = "#5f6368", "#dadce0", "#1a56db"
-    h = [f'<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#202124;max-width:640px;margin:0 auto">',
-         f'<h1 style="font-size:22px;margin:0">Daily Job Report</h1><div style="color:{grey}">{today:%A, %d %B %Y}</div>',
-         f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:16px 0;border:1px solid {line}"><tr>']
-    for label, n in (("Best matches", len(best)), ("Worth checking", len(check)), ("LinkedIn, Naukri", len(portal)),
-                     ("Still open", len(again)), ("Urgent emails", len(urgent))):
-        h.append(f'<td width="20%" align="center" style="padding:10px 4px;border:1px solid {line}"><div style="font-size:22px;font-weight:bold">{n}</div>'
-                 f'<div style="font-size:12px;color:{grey}">{label}</div></td>')
+    h = [
+        f'<div class="djr-bg djr-pad" style="background:#f1f5f9;padding:24px 14px;font-family:{font};font-size:14px;line-height:1.5;color:#0f172a">',
+        '<div style="max-width:660px;margin:0 auto">',
+        # Hero header banner
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" '
+        'style="border-collapse:separate;border-spacing:0;border-radius:14px;overflow:hidden;'
+        'background:#1e3a8a;background-image:linear-gradient(135deg,#1e1b4b 0%,#1d4ed8 100%)">'
+        '<tr><td class="djr-hero" style="padding:26px 24px 22px">'
+        '<div style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#93c5fd">Automated Job Digest</div>'
+        '<h1 style="margin:6px 0 4px;font-size:26px;line-height:1.2;font-weight:700;color:#ffffff">Daily Job Report</h1>'
+        f'<div style="font-size:13px;color:#dbeafe">{today:%A, %d %B %Y}</div>'
+        f'<div style="margin-top:12px"><span style="display:inline-block;padding:4px 10px;border-radius:999px;'
+        f'background:rgba(255,255,255,0.16);color:#f8fafc;font-size:12px;font-weight:500">'
+        f'Last {MAX_DAYS} day{"" if MAX_DAYS == 1 else "s"} &middot; {e(where_tag)}</span></div>'
+        '</td></tr></table>',
+        # Summary KPI cards
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:6px 0;margin:14px 0 10px;width:100%"><tr>',
+    ]
+    stats = (
+        ("Best", len(best), "#059669"),
+        ("Check", len(check), "#d97706"),
+        ("Alerts", len(portal), "#0284c7"),
+        ("Open", len(again), "#7c3aed"),
+        ("Urgent", len(urgent), "#e11d48"),
+    )
+    for label, count, color in stats:
+        num_color = color if count else "#94a3b8"
+        h.append(
+            f'<td class="djr-stat djr-stat-cell" width="20%" align="center" '
+            f'style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 4px">'
+            f'<div class="djr-stat-num" style="font-size:22px;font-weight:700;line-height:1.1;color:{num_color}">{count}</div>'
+            f'<div class="djr-stat-lbl djr-muted" style="font-size:11px;font-weight:500;color:#64748b;margin-top:3px">{label}</div></td>'
+        )
     h.append("</tr></table>")
+
     txt = [f"DAILY JOB REPORT - {today:%A, %d %B %Y}",
            f"Best matches: {len(best)} | Worth checking: {len(check)} | LinkedIn, Naukri: {len(portal)} | Still open: {len(again)} | Urgent emails: {len(urgent)}"]
+
     for n in notes:
-        h.append(f'<p style="margin:0 0 8px;color:{grey}">{e(n)}</p>')
+        h.append(f'<div class="djr-note" style="margin:8px 0;padding:10px 14px;background:#eef2ff;'
+                 f'border:1px solid #c7d2fe;border-left:3px solid #4f46e5;border-radius:8px;'
+                 f'font-size:13px;color:#312e81">{e(n)}</div>')
         txt.append(n)
+
     if urgent:
-        h.append('<h2 style="font-size:17px;margin:20px 0 8px">Urgent emails, last 7 days</h2>'
-                 f'<table width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse;border:1px solid {line}">')
+        h.append(
+            '<div style="margin:24px 0 10px">'
+            '<span class="djr-title" style="font-size:17px;font-weight:700;color:#0f172a">Urgent emails</span> '
+            f'<span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;'
+            f'background:#ffe4e6;color:#be123c;font-size:12px;font-weight:600;vertical-align:middle">{len(urgent)}</span>'
+            '<div class="djr-muted" style="font-size:13px;color:#64748b;margin-top:2px">Interviews, tests, and deadlines from the last 7 days.</div>'
+            '</div>'
+        )
         txt.append("\nURGENT EMAILS, LAST 7 DAYS")
         for m in urgent:
-            h.append(f'<tr><td style="border:1px solid {line}"><b>{e(m["subject"])}</b><br><span style="color:{grey}">{e(m["sender"])}</span>'
-                     f'<br>{e(m["when"])}</td></tr>')
+            h.append(
+                '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" '
+                'style="border-collapse:separate;border-spacing:0;margin-bottom:10px">'
+                '<tr><td class="djr-urgent" style="padding:12px 14px;background:#fff1f2;'
+                'border:1px solid #fecdd3;border-left:4px solid #e11d48;border-radius:10px">'
+                f'<div class="djr-title" style="font-size:14px;font-weight:700;color:#0f172a">{e(m["subject"])}</div>'
+                f'<div class="djr-muted" style="font-size:12px;color:#64748b;margin-top:2px">{e(m["sender"])}</div>'
+                f'<div style="font-size:13px;color:#be123c;font-weight:500;margin-top:6px">{e(m["when"])}</div>'
+                '</td></tr></table>'
+            )
             txt.append(f"- {m['subject']}\n  {m['sender']}\n  {m['when']}")
-        h.append("</table>")
+
     n = 0
-    for head, about, jobs in sections:
+    for head, about, jobs, accent in sections:
         if not jobs:
             continue
-        h.append(f'<h2 style="font-size:17px;margin:24px 0 0">{head} ({len(jobs)})</h2><div style="color:{grey};margin-bottom:10px">{about}</div>')
+        h.append(
+            '<div style="margin:26px 0 12px">'
+            f'<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:{accent};'
+            'margin-right:7px;vertical-align:middle"></span>'
+            f'<span class="djr-title" style="font-size:17px;font-weight:700;color:#0f172a;vertical-align:middle">{e(head)}</span> '
+            f'<span class="djr-badge-count" style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;'
+            f'background:#e2e8f0;color:#334155;font-size:12px;font-weight:600;vertical-align:middle">{len(jobs)}</span>'
+            f'<div class="djr-muted" style="font-size:13px;color:#64748b;margin-top:3px">{e(about)}</div>'
+            '</div>'
+        )
         txt.append(f"\n{head.upper()} ({len(jobs)})")
         for j in jobs:
             n += 1
             url = j["url"] if re.match(r"https?://", j["url"]) else ""
-            big, small = (f"{j['match']}%", "match") if "match" in j else (j["status"], "job alert")
-            h.append(f'<table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-bottom:14px;border:1px solid {line}">'
-                     f'<tr><td style="padding:12px 14px;background:#f1f3f4"><b style="font-size:16px">{n}. {e(j["title"])}</b><br>{e(j["company"])}</td>'
-                     f'<td align="right" width="80" style="padding:12px 14px;background:#f1f3f4;white-space:nowrap"><b style="font-size:18px">{e(big)}</b>'
-                     f'<br><span style="font-size:12px;color:{grey}">{small}</span></td></tr>'
-                     '<tr><td colspan="2" style="padding:10px 14px 14px"><table width="100%" cellspacing="0" cellpadding="0">')
+            if "match" in j:
+                big, small = f"{j['match']}%", "match"
+                pill_bg, pill_fg = ("#dcfce7", "#166534") if j["match"] >= 60 else ("#fef3c7", "#92400e")
+            else:
+                big, small = j["status"], "job alert"
+                pill_bg, pill_fg = "#e0f2fe", "#075985"
             txt.append(f"\n{n}. {j['title']} - {j['company']} ({big} {small})")
-            for label, value in fields(j):
-                bold = "font-weight:bold;" if label == "Check first" else ""
-                h.append(f'<tr><td width="92" valign="top" style="padding:2px 10px 2px 0;color:{grey}">{label}</td>'
-                         f'<td valign="top" style="padding:2px 0;{bold}">{e(value)}</td></tr>')
+
+            rows = fields(j)
+            for label, value in rows:
                 txt.append(f"   {label}: {value}")
+            check_msg = next((v for k, v in rows if k == "Check first"), "")
+            meta_rows = [(k, v) for k, v in rows if k not in ("Check first", "You have", "To learn")]
+
+            h.append(
+                f'<table role="presentation" class="djr-card" width="100%" cellspacing="0" cellpadding="0" '
+                f'style="border-collapse:separate;border-spacing:0;margin-bottom:14px;background:#ffffff;'
+                f'border:1px solid #e2e8f0;border-top:3px solid {accent};border-radius:12px;overflow:hidden">'
+                # Card header
+                f'<tr><td class="djr-card-head" style="padding:14px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0">'
+                f'<div class="djr-title" style="font-size:15px;font-weight:700;line-height:1.3;color:#0f172a">{n}. {e(j["title"])}</div>'
+                f'<div class="djr-muted" style="font-size:13px;font-weight:500;color:#475569;margin-top:2px">{e(j["company"])}</div></td>'
+                f'<td class="djr-card-head" align="right" valign="middle" width="90" '
+                f'style="padding:14px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;white-space:nowrap">'
+                f'<span style="display:inline-block;padding:5px 10px;border-radius:999px;background:{pill_bg};color:{pill_fg};'
+                f'font-size:14px;font-weight:700;line-height:1">{e(big)}</span>'
+                f'<div class="djr-muted" style="font-size:10px;color:#64748b;margin-top:4px;text-transform:uppercase;letter-spacing:0.04em">{e(small)}</div>'
+                f'</td></tr>'
+                # Card body
+                '<tr><td colspan="2" style="padding:14px 16px 16px">'
+            )
+            if check_msg:
+                h.append(
+                    f'<div class="djr-check" style="margin-bottom:12px;padding:8px 12px;background:#fffbeb;'
+                    f'border:1px solid #fde68a;border-radius:8px;font-size:12px;font-weight:600;color:#92400e">'
+                    f'Check first: {e(check_msg)}</div>'
+                )
+            h.append('<table role="presentation" width="100%" cellspacing="0" cellpadding="0">')
+            for label, value in meta_rows:
+                val_style = "font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#64748b;" if label == "Job ID" else "font-size:13px;color:#1e293b;"
+                val_cls = "djr-muted" if label == "Job ID" else "djr-text"
+                h.append(
+                    f'<tr><td class="djr-muted" width="92" valign="top" style="padding:3px 10px 3px 0;font-size:12px;font-weight:500;color:#64748b">{e(label)}</td>'
+                    f'<td class="{val_cls}" valign="top" style="padding:3px 0;{val_style}">{e(value)}</td></tr>'
+                )
+            if "match" in j:
+                have_html = skill_chips(j["have"][:8], "djr-chip-have", "#ecfdf5", "#a7f3d0", "#065f46") or '<span class="djr-muted" style="font-size:12px;color:#64748b">None listed</span>'
+                gap_html = skill_chips(j["gaps"][:5], "djr-chip-gap", "#f1f5f9", "#cbd5e1", "#334155") or '<span class="djr-muted" style="font-size:12px;color:#64748b">Nothing extra named</span>'
+                h.append(
+                    f'<tr><td class="djr-muted" width="92" valign="top" style="padding:7px 10px 3px 0;font-size:12px;font-weight:500;color:#64748b">You have</td>'
+                    f'<td valign="top" style="padding:5px 0 3px">{have_html}</td></tr>'
+                    f'<tr><td class="djr-muted" width="92" valign="top" style="padding:5px 10px 3px 0;font-size:12px;font-weight:500;color:#64748b">To learn</td>'
+                    f'<td valign="top" style="padding:3px 0">{gap_html}</td></tr>'
+                )
             h.append("</table>")
             if url:
-                h.append(f'<a href="{e(url, quote=True)}" style="display:inline-block;margin-top:10px;padding:9px 20px;background:{blue};color:#ffffff;'
-                         'text-decoration:none;border-radius:4px;font-weight:bold">View and apply</a>')
+                h.append(
+                    f'<a class="djr-btn" href="{e(url, quote=True)}" '
+                    f'style="display:inline-block;margin-top:14px;padding:10px 20px;background:#2563eb;'
+                    f'color:#ffffff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600">'
+                    f'View and apply &rarr;</a>'
+                )
                 txt.append(f"   Apply: {url}")
             h.append("</td></tr></table>")
+
     if not n:
-        h.append("<p>No suitable jobs were open today.</p>")
+        h.append(
+            '<div class="djr-card djr-muted" style="padding:24px;text-align:center;background:#ffffff;'
+            'border:1px solid #e2e8f0;border-radius:12px;color:#64748b;margin-top:14px">'
+            'No suitable jobs were open today.</div>'
+        )
         txt.append("\nNo suitable jobs were open today.")
+
+    h.append('<div class="djr-divider djr-muted" style="margin-top:22px;padding-top:14px;border-top:1px solid #cbd5e1;font-size:12px;color:#64748b">')
     if failed:
-        note = f"Company feeds that did not answer today: {', '.join(failed)}"
-        h.append(f'<p style="color:{grey};font-size:12px">{e(note)}</p>')
+        note = f"Company feeds that did not answer today ({len(failed)}): {', '.join(failed)}"
+        h.append(f'<div style="margin-bottom:6px">{e(note)}</div>')
         txt.append("\n" + note)
-    return subject, "\n".join(h) + "</div>", "\n".join(txt)
+    h.append(f'<div>Sent automatically by Daily Job Report &middot; Filter: last {MAX_DAYS} day{"" if MAX_DAYS == 1 else "s"}</div></div>')
+    h.append("</div></div>")
+    return subject, "\n".join(h), "\n".join(txt)
 
 def send(cfg, subject, body, text):
     m = EmailMessage()
     m["Subject"], m["From"], m["To"] = subject, cfg["gmail"], P["send_to"]
     m.set_content(text)
-    m.add_alternative(f'<!doctype html><html><body style="margin:0;padding:16px">{body}</body></html>', subtype="html")
+    m.add_alternative(mail_page(subject, body), subtype="html")
     for wait in (30, 120, 300, 0):               # a short network drop should not cost the day's report
         try:
             with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=40) as s:
@@ -934,8 +1091,7 @@ def main():
     total = f"{len(best) + len(extra) + len(portal)} new ({len(portal)} from LinkedIn and Naukri) and {len(again)} still-open jobs"
     if a.preview:
         out = HERE / "preview.html"
-        out.write_text(f'<!doctype html><meta charset="utf-8"><title>{html.escape(subject)}</title>'
-                       f'<body style="margin:0;padding:16px">{body}</body>', encoding="utf-8")
+        out.write_text(mail_page(subject, body), encoding="utf-8")
         webbrowser.open(out.as_uri())
         return print(f"Preview only, nothing emailed. {total}, {len(urgent)} urgent emails: {out}")
     send(cfg, subject, body, text)
