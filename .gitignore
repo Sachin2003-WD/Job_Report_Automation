@@ -1,0 +1,7 @@
+settings.ini
+state.json
+cache.json
+preview.html
+log.txt
+__pycache__/
+alert_sample.txt
