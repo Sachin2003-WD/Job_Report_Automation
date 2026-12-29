@@ -1,0 +1,217 @@
+# More companies to try. Run:  python job_report.py --find
+# Each name is tested from your laptop. Only the ones that answer and have jobs in India are added
+# (to my_companies.json). Run it again every month or so, because startups open and close jobs often.
+#
+# To add a company, write its name on a new line. If you know its careers address, write it like this:
+#   Name = greenhouse:ID        from boards.greenhouse.io/ID
+#   Name = lever:ID             from jobs.lever.co/ID
+#   Name = ashby:ID             from jobs.ashbyhq.com/ID
+#   Name = workable:ID          from apply.workable.com/ID
+#   Name = recruitee:ID         from ID.recruitee.com
+#   Name = workday:ID/HOST/SITE from ID.HOST.myworkdayjobs.com/SITE
+
+# ---- Startups: addresses seen in job ads ----
+Jar = lever:jar-app
+BukuWarung = lever:bukuwarung
+Zuma = lever:getzuma
+BOX8 = recruitee:box8
+
+# ---- Startups: payments, banking, insurance ----
+Moneyview
+Rupeek
+Cashfree
+Juspay
+Setu
+Decentro
+M2P Fintech
+Yubi
+KreditBee
+Navi
+Slice
+Jupiter
+Fi Money
+BharatPe
+Khatabook
+OkCredit
+INDmoney
+Smallcase
+Zerodha
+Upstox
+Angel One
+Acko
+Digit Insurance
+Policybazaar
+Onsurity
+Plum
+Zolve
+Niyo
+Open Financial
+Zaggle
+Perfios
+Signzy
+HyperVerge
+IDfy
+Infinity
+
+# ---- Startups: shopping, food, travel, homes ----
+Zepto
+Blinkit
+Urban Company
+BigBasket
+Licious
+Country Delight
+Udaan
+ShareChat
+Myntra
+Flipkart
+Cleartrip
+redBus
+MakeMyTrip
+ixigo
+OYO
+Nykaa
+Lenskart
+Purplle
+Livspace
+HomeLane
+NoBroker
+MyGate
+Stanza Living
+Spinny
+Cars24
+CarDekho
+
+# ---- Startups: transport, logistics, space, hardware ----
+Rapido
+Ola
+Ola Electric
+Ather Energy
+Yulu
+Porter
+BlackBuck
+Delhivery
+Shiprocket
+Shadowfax
+Locus
+FarEye
+LocoNav
+ElasticRun
+Zetwerk
+Infra.Market
+OfBusiness
+Moglix
+Ninjacart
+DeHaat
+Captain Fresh
+CropIn
+Pixxel
+Skyroot Aerospace
+SwitchOn
+
+# ---- Startups: business software ----
+Postman
+BrowserStack
+Chargebee
+CleverTap
+MoEngage
+WebEngage
+Exotel
+Gupshup
+Haptik
+Yellow.ai
+Uniphore
+Darwinbox
+Keka
+LeadSquared
+Whatfix
+Lemnisk
+Hasura
+Appsmith
+ToolJet
+Devtron
+Last9
+Zluri
+Sprinto
+Scrut Automation
+Atomicwork
+Rocketlane
+Everstage
+SuperOps
+Facilio
+Kissflow
+Innovaccer
+Entropik
+ClearFeed
+Astuto
+SignDesk
+Velotio
+Traceable
+Hopstack
+StackBOX
+Entrupy
+
+# ---- Startups: AI ----
+Krutrim
+Gnani.ai
+Skit.ai
+Murf AI
+Composio
+Portkey
+Emergent
+Potpie AI
+Infinite Analytics
+Asha Health
+ShortLoop
+
+# ---- Startups: health, education, jobs, games ----
+Practo
+PharmEasy
+Tata 1mg
+Pristyn Care
+HealthifyMe
+Cult.fit
+Dozee
+SigTuple
+Physics Wallah
+Unacademy
+Scaler
+upGrad
+Vedantu
+Simplilearn
+NxtWave
+Newton School
+Masai School
+Classplus
+Teachmint
+AlgoUniversity
+Apna
+WorkIndia
+Dream11
+Games24x7
+MPL
+Zupee
+WinZO
+Kuku FM
+Pratilipi
+
+# ---- Larger companies with offices in Bengaluru or Hyderabad ----
+NVIDIA = workday:nvidia/wd5/NVIDIAExternalCareerSite
+Adobe = workday:adobe/wd5/external_experienced
+Intel = workday:intel/wd1/External
+Dell = workday:dell/wd1/External
+Autodesk = workday:autodesk/wd1/Ext
+Workday = workday:workday/wd5/Workday
+KLA = workday:kla/wd1/Search
+Cadence = workday:cadence/wd1/External_Careers
+Micron = workday:micron/wd1/External
+Equinix = workday:equinix/wd1/External
+Fiserv = workday:fiserv/wd5/EXT
+Citi = workday:citi/wd5/2
+Thomson Reuters = workday:thomsonreuters/wd5/External_Career_Site
+Boeing = workday:boeing/wd1/EXTERNAL_CAREERS
+Caterpillar = workday:caterpillar/wd5/CaterpillarCareers
+AstraZeneca = workday:astrazeneca/wd3/Careers
+Philips = workday:philips/wd3/jobs-and-careers
+Shell = workday:shell/wd3/ShellCareers
+Maersk = workday:maersk/wd3/Maersk_Careers
+Zoom = workday:zoom/wd5/Zoom

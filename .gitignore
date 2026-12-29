@@ -1,0 +1,8 @@
+settings.ini
+state.json
+cache.json
+preview_career.html
+preview_sites.html
+log.txt
+__pycache__/
+alert_sample.txt

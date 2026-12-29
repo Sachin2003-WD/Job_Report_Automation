@@ -1,0 +1,108 @@
+name: Daily Job Report
+
+on:
+  # Runs in UTC (IST = UTC+5:30), matching profile.json:
+  #   11:00 IST (05:30 UTC) main run
+  #   12:00 IST (06:30 UTC), 15:30 IST (10:00 UTC), 20:30 IST (15:00 UTC) backups
+  # Backups exit immediately if both of today's emails were already sent.
+  schedule:
+    - cron: "30 5 * * *"
+    - cron: "30 6 * * *"
+    - cron: "0 10 * * *"
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Send even if today's report was already sent"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "Run --check instead of sending email"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-job-report
+  cancel-in-progress: false
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Kolkata
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore saved state and cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            state.json
+            cache.json
+          key: job-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            job-state-
+
+      - name: Create temporary settings.ini from secrets
+        env:
+          GMAIL: ${{ secrets.GMAIL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+        run: |
+          python3 - <<'PY'
+          import configparser, os, sys
+          gmail = os.environ.get("GMAIL", "").strip()
+          pw = os.environ.get("APP_PASSWORD", "").replace(" ", "").strip()
+          if not gmail or not pw:
+              sys.exit("Missing required GitHub Secrets: GMAIL and APP_PASSWORD")
+          cfg = configparser.ConfigParser(interpolation=None)
+          cfg["settings"] = {
+              "gmail": gmail,
+              "app_password": pw,
+              "adzuna_app_id": os.environ.get("ADZUNA_APP_ID", "").strip(),
+              "adzuna_app_key": os.environ.get("ADZUNA_APP_KEY", "").strip(),
+          }
+          with open("settings.ini", "w", encoding="utf-8") as f:
+              cfg.write(f)
+          PY
+
+      - name: Run Daily Job Report
+        id: run
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            python3 job_report.py --check
+          elif [ "$FORCE" = "true" ]; then
+            python3 job_report.py --force
+          else
+            python3 job_report.py
+          fi
+
+      - name: Save updated state and cache
+        if: ${{ !cancelled() && steps.run.outcome != 'skipped' && inputs.dry_run != true }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            state.json
+            cache.json
+          key: job-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Remove temporary settings.ini
+        if: always()
+        run: rm -f settings.ini
